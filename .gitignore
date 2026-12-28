@@ -1,0 +1,7 @@
+.DS_Store
+/.tmp/
+/bin/
+/cache/
+/dist/
+node_modules/
+/play/

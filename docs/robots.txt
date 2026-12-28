@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://repolapse.github.io/sitemap.xml

@@ -1,0 +1,13 @@
+{
+  "name": "repolapse-site",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The repolapse website: a curated gallery of replayed repositories, plus a local generator for any public GitHub repository.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}
