@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="/assets/site.css">
 
 </head>
-<body class="home">
+<body class="home" data-api-base="https://d3fvrhzepx09lq.cloudfront.net">
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar">
 <nav class="nav" aria-label="Main">
@@ -48,26 +48,33 @@
 </div>
 </section>
 <div class="wrap">
-<section id="replay" class="replay replay-soon" aria-labelledby="replay-title">
-<h2 id="replay-title">Replay a repo <span class="badge">Coming soon</span></h2>
-<p class="lead">Soon you will be able to enter any public GitHub repository (<code>owner/repo</code>) and explore its history here as a pixel-art mine or city.</p>
-<form class="replay-form" novalidate>
+<section id="replay" class="replay" aria-labelledby="replay-title">
+<h2 id="replay-title">Replay a repo</h2>
+<p class="lead">Enter any public GitHub repository (<code>owner/repo</code>) to explore its history as a pixel-art mine or city.</p>
+<form id="replay-form" class="replay-form" novalidate>
 <label class="sr-only" for="repo-input">GitHub repository</label>
-<input id="repo-input" type="text" disabled placeholder="owner/repo — online replay coming soon" aria-describedby="replay-soon-note">
-<button type="button" class="btn btn-primary" disabled>Replay</button>
+<input id="repo-input" name="repo" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300" placeholder="owner/repo or https://github.com/owner/repo" aria-describedby="replay-error">
+<button type="submit" class="btn btn-primary" id="replay-go">Replay</button>
 </form>
-<p id="replay-soon-note" class="fineprint">Online replay is not available yet. The command line works today.</p>
-<div class="cli" id="cli">
-<h3 class="cli-title">Run it locally today</h3>
-<div class="cli-row">
-<code class="cli-cmd" id="cli-cmd">repolapse arcade https://github.com/owner/repo</code>
-<button type="button" class="btn btn-small" id="cli-copy" aria-describedby="cli-status">Copy</button>
+<label class="check" for="show-recent"><input type="checkbox" id="show-recent"> <span>Show in recent creations</span> <span class="hint">public repos with 10+ stars</span></label>
+<p class="chips" aria-label="Examples"><span class="chips-label">Try</span>
+<button type="button" class="chip" data-repo="pallets/flask">pallets/flask</button>
+<button type="button" class="chip" data-repo="tiangolo/fastapi">tiangolo/fastapi</button>
+<button type="button" class="chip" data-repo="jqlang/jq">jqlang/jq</button>
+<button type="button" class="chip" data-repo="ctaverna/repolapse">ctaverna/repolapse</button>
+</p>
+<div id="replay-status" class="status" role="status" aria-live="polite" hidden>
+<div class="bar" aria-hidden="true"><span></span></div>
+<p class="status-text"></p>
 </div>
-<p class="fineprint"><a href="https://github.com/ctaverna/repolapse#install" rel="noopener">Install instructions<span class="ext" aria-hidden="true"> ↗</span></a></p>
-<span id="cli-status" class="sr-only" role="status" aria-live="polite"></span>
-</div>
+<p id="replay-error" class="error" role="alert" hidden></p>
+<p class="fineprint">Public GitHub repositories only. The replay is made in the cloud and usually takes under a minute; fair-use limits apply.</p>
+<p class="cli-tip" id="cli">Or run locally: <code id="cli-cmd">repolapse arcade https://github.com/owner/repo</code> · <a href="https://github.com/ctaverna/repolapse#install" rel="noopener">Install instructions<span class="ext" aria-hidden="true"> ↗</span></a></p>
 </section>
-
+<section id="recent" class="recent" aria-labelledby="recent-title" hidden>
+<h2 id="recent-title">Recent creations</h2>
+<ul class="recent-list" id="recent-list"></ul>
+</section>
 <section id="gallery" class="gallery" aria-labelledby="gallery-title">
 <h2 id="gallery-title">Gallery</h2>
 <p class="lead">16 histories picked to show different kinds of projects growing: a language, a database, a book, a crowd of strangers.</p>

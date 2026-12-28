@@ -1,6 +1,7 @@
 // Builds the static site into docs/. Zero dependencies.
 //
 //   node scripts/build.mjs [--force] [--base-url https://repolapse.github.io]
+//                          [--api-base https://d3fvrhzepx09lq.cloudfront.net]
 //                          [--gallery DIR] [--thumbs DIR]
 //
 // Inputs:  ../repolapse-gallery/gallery/{index.json,*.json.gz}   (the curated histories)
@@ -14,13 +15,13 @@ import { promisify } from 'node:util';
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DEFAULT_BASE_URL, renderHome, renderNotFound, renderStory, slugOf } from '../lib/render.mjs';
+import { DEFAULT_API_BASE, DEFAULT_BASE_URL, renderHome, renderNotFound, renderRepoShell, renderStory, slugOf } from '../lib/render.mjs';
 
 const run = promisify(execFile);
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 function parseArgs(argv) {
-  const out = { force: false, baseUrl: DEFAULT_BASE_URL, gallery: resolve(ROOT, '../repolapse-gallery/gallery'),
+  const out = { force: false, baseUrl: DEFAULT_BASE_URL, apiBase: DEFAULT_API_BASE, gallery: resolve(ROOT, '../repolapse-gallery/gallery'),
     thumbs: resolve(ROOT, 'src/thumbs') };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -31,6 +32,7 @@ function parseArgs(argv) {
     };
     if (a === '--force') out.force = true;
     else if (a === '--base-url') out.baseUrl = value().replace(/\/+$/, '');
+    else if (a === '--api-base') out.apiBase = value().replace(/\/+$/, '');
     else if (a === '--gallery') out.gallery = resolve(value());
     else if (a === '--thumbs') out.thumbs = resolve(value());
     else fail(`Unknown option ${a}`);
@@ -66,7 +68,11 @@ if (!existsSync(BIN)) {
 // ---- clean what is generated from scratch (arcade pages are kept: they are slow to make)
 // The old output folder is not used any more.
 rmSync(join(ROOT, 'dist'), { recursive: true, force: true });
-for (const d of ['s', 'data', 'thumbs', 'assets', 'play', 'r']) rmSync(join(DIST, d), { recursive: true, force: true });
+for (const d of ['s', 'data', 'thumbs', 'assets', 'play']) rmSync(join(DIST, d), { recursive: true, force: true });
+// docs/r/<owner>/<repo>/ pages are committed by the cloud generator after each online replay.
+// They are not made by this build and must never be deleted: only the instant-play page,
+// docs/r/index.html, is rewritten here.
+rmSync(join(DIST, 'r', 'index.html'), { force: true });
 mkdirSync(DIST, { recursive: true });
 
 // ---- data and thumbnails
@@ -118,7 +124,9 @@ for (const e of entries) {
 console.log(`build: arcade pages: ${made} made, ${kept} up to date`);
 
 // ---- pages
-write(join(DIST, 'index.html'), renderHome({ entries, base: opts.baseUrl }));
+if (opts.apiBase && !/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(opts.apiBase)) fail(`--api-base must look like https://host (got ${opts.apiBase})`);
+write(join(DIST, 'index.html'), renderHome({ entries, base: opts.baseUrl, apiBase: opts.apiBase }));
+write(join(DIST, 'r', 'index.html'), renderRepoShell({ base: opts.baseUrl, apiBase: opts.apiBase }));
 write(join(DIST, '404.html'), renderNotFound({ base: opts.baseUrl }));
 entries.forEach((entry, i) => {
   const page = renderStory({
@@ -137,5 +145,5 @@ write(join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${opts.baseUr
 const urls = ['/', ...entries.map((e) => `/s/${slugOf(e)}/`)];
 write(join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${opts.baseUrl}${u}</loc></url>`).join('\n')}\n</urlset>\n`);
 
-const pages = 2 + entries.length;
+const pages = 3 + entries.length;
 console.log(`build: wrote ${pages} pages and ${readdirSync(join(DIST, 'data')).length} data files to ${DIST}`);

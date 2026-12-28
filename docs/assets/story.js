@@ -22,7 +22,10 @@
   var ARCADE_STYLES = ['authors', 'sediments'];
   var TERMINAL_STYLES = ['skyline', 'treemap', 'petri'];
   var LABELS = { authors: 'Authors', sediments: 'Sediments', skyline: 'Skyline', treemap: 'Treemap', petri: 'Petri' };
-  var RESERVED = ['mode', 'src', 'embed', 'options', 'controls', 'font', 'autoplay'];
+  // The Arcade page may live on another origin (the replay CDN): its messages are accepted from there too.
+  var arcadeOrigin = location.origin;
+  try { arcadeOrigin = new URL(cfg.arcade, location.href).origin; } catch (e) { /* keep the page origin */ }
+  var RESERVED = ['mode', 'repo', 'src', 'embed', 'options', 'controls', 'font', 'autoplay'];
 
   var TERMINAL_DEFAULT = cfg.terminalStyle || cfg.cityStyle || 'skyline';
   var mode = 'arcade';
@@ -84,6 +87,14 @@
     return cfg.shareBase.replace(/\/+$/, '') + cfg.sharePath + (q ? '?' + q : '');
   }
 
+  // The instant-play page (/r/?repo=owner/repo) keeps its ?repo= in the address.
+  var keepRepo = cfg.shell ? new URLSearchParams(location.search).get('repo') : null;
+
+  function addressQuery() {
+    var q = pageQuery();
+    return keepRepo ? 'repo=' + encodeURIComponent(keepRepo).replace(/%2F/gi, '/') + (q ? '&' + q : '') : q;
+  }
+
   // ---- paint
   function currentStyle() {
     return opts.style || (mode === 'terminal' ? TERMINAL_DEFAULT : 'authors');
@@ -120,7 +131,7 @@
         : 'https://www.reddit.com/submit?url=' + u + '&title=' + t;
     });
     if (upnextGo && cfg.nextStory) upnextGo.href = cfg.nextStory.url + (mode === 'terminal' ? '?mode=terminal' : '');
-    var q = pageQuery();
+    var q = addressQuery();
     history.replaceState(null, '', location.pathname + (q ? '?' + q : ''));
     renderViews();
   }
@@ -148,7 +159,7 @@
 
   // ---- messages from the players
   window.addEventListener('message', function (ev) {
-    if (ev.origin !== location.origin || ev.source !== frame.contentWindow) return;
+    if ((ev.origin !== location.origin && ev.origin !== arcadeOrigin) || ev.source !== frame.contentWindow) return;
     var m = ev.data;
     if (!m || typeof m !== 'object') return;
     if (m.type === 'repolapse-options') {

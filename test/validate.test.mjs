@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseRepo, cloneUrl } from '../lib/validate.mjs';
 import { esc, jsonForScript, absolute, socialTags } from '../lib/html.mjs';
-import { renderStory, renderHome, renderRepoPage, renderRepoPending, renderNotFound, slugOf } from '../lib/render.mjs';
+import { renderStory, renderHome, renderRepoPage, renderRepoPending, renderRepoShell, renderNotFound, slugOf } from '../lib/render.mjs';
 
 const ok = (input, owner, repo) => {
   const r = parseRepo(input);
@@ -163,25 +163,74 @@ test('home page: nav, replay module, one card per story', () => {
   assert.match(html, /href="https:\/\/ctaverna\.github\.io\/projects\/repolapse\/"/);
 });
 
-test('static home page: Coming soon, disabled form, local command, no generator', () => {
-  const html = renderHome({ entries: [entry], base: 'https://example.test' });
-  assert.match(html, /Coming soon/);
-  assert.match(html, /<input id="repo-input"[^>]* disabled /);
-  assert.doesNotMatch(html, /id="replay-form"/);
-  assert.doesNotMatch(html, /id="recent"/);
+test('static home page: live form on the cloud API, options, recent strip, one-line CLI tip', () => {
+  const html = renderHome({ entries: [entry], base: 'https://example.test', apiBase: 'https://cdn.example.test' });
+  assert.doesNotMatch(html, /Coming soon/);
+  assert.match(html, /<body class="home" data-api-base="https:\/\/cdn\.example\.test">/);
   assert.doesNotMatch(html, /data-live/);
-  assert.doesNotMatch(html, /\/api\//);
-  assert.match(html, /repolapse arcade https:\/\/github\.com\/owner\/repo/);
-  assert.match(html, /id="cli-copy"/);
+  assert.match(html, /id="replay-form"/);
+  assert.doesNotMatch(html, /<input id="repo-input"[^>]* disabled/);
+  assert.match(html, /id="replay-go"/);
+  for (const r of ['pallets/flask', 'tiangolo/fastapi', 'jqlang/jq', 'ctaverna/repolapse']) assert.ok(html.includes(`data-repo="${r}"`));
+  assert.match(html, /id="show-recent"/);
+  assert.match(html, /Show in recent creations/);
+  assert.match(html, /public repos with 10\+ stars/);
+  assert.match(html, /id="recent"[^>]*hidden/);
+  assert.match(html, /Recent creations/);
+  assert.match(html, /Or run locally: <code id="cli-cmd">repolapse arcade https:\/\/github\.com\/owner\/repo<\/code>/);
   assert.match(html, /href="https:\/\/github\.com\/ctaverna\/repolapse#install"/);
 });
 
-test('home.js only calls the generator in live mode', async () => {
+test('local home page: same-origin API, no cloud options', () => {
+  const html = renderHome({ entries: [entry], live: true });
+  assert.match(html, /data-live="true"/);
+  assert.doesNotMatch(html, /data-api-base/);
+  assert.doesNotMatch(html, /id="show-recent"/);
+  assert.match(html, /Recently replayed on this Mac/);
+});
+
+test('home.js and replay-client.js take the API address from the page', async () => {
   const { readFileSync } = await import('node:fs');
-  const js = readFileSync(new URL('../src/assets/home.js', import.meta.url), 'utf8');
-  assert.match(js, /dataset\.live === 'true'/);
-  assert.equal((js.match(/\/api\//g) || []).length, 1);
-  assert.ok(js.indexOf("/api/recent") > js.indexOf('async function initLive'));
+  const home = readFileSync(new URL('../src/assets/home.js', import.meta.url), 'utf8');
+  const client = readFileSync(new URL('../src/assets/replay-client.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(home, /https?:\/\/d3fvrhzepx09lq/);
+  assert.doesNotMatch(client, /https?:\/\/d3fvrhzepx09lq/);
+  assert.match(client, /dataset\.apiBase/);
+  assert.match(client, /showInRecent/);
+  assert.match(home, /\/api\/recent/);
+});
+
+test('instant-play shell: stage, controls, share bar, no repository baked in', () => {
+  const html = renderRepoShell({ base: 'https://example.test', apiBase: 'https://cdn.example.test' });
+  assert.match(html, /data-api-base="https:\/\/cdn\.example\.test"/);
+  assert.match(html, /noindex/);
+  assert.match(html, /<script type="module" src="\/assets\/instant-repo\.js">/);
+  assert.match(html, /data-mode="arcade"[^>]*aria-pressed="true"/);
+  assert.match(html, /data-mode="terminal"/);
+  assert.match(html, /id="view-group"/);
+  assert.match(html, /id="standalone"/);
+  assert.match(html, /id="upnext"[^>]*hidden/);
+  assert.match(html, /id="copy-link"/);
+  assert.equal((html.match(/data-share="/g) || []).length, 5);
+  assert.match(html, /id="shell-generate"/);
+  assert.match(html, /id="shell-live" hidden/);
+  const cfg = JSON.parse(/<script type="application\/json" id="stage-config">([^<]*)<\/script>/.exec(html)[1]);
+  assert.equal(cfg.shell, true);
+  assert.equal(cfg.apiBase, 'https://cdn.example.test');
+  assert.equal(cfg.shareBase, 'https://example.test');
+});
+
+test('instant-repo.js: validates, reads meta.json without cache, polls the share page', async () => {
+  const { readFileSync } = await import('node:fs');
+  const js = readFileSync(new URL('../src/assets/instant-repo.js', import.meta.url), 'utf8');
+  const client = readFileSync(new URL('../src/assets/replay-client.js', import.meta.url), 'utf8');
+  assert.match(js, /parseRepo\(/);
+  assert.match(js, /meta\.json`, \{ cache: 'no-cache' \}/);
+  assert.match(js, /POLL_MS = 4000/);
+  assert.match(js, /POLL_LIMIT_MS = 90 \* 1000/);
+  assert.match(js, /Preparing your shareable link \(~30 s\)…/);
+  assert.match(js, /Share link ready/);
+  assert.match(client, /method: 'HEAD'/);
 });
 
 test('404 page: noindex, links home and to the gallery', () => {
@@ -205,4 +254,12 @@ test('repo pages: escaped, noindex, served from the cache folder', () => {
 test('slugOf strips the history extension', () => {
   assert.equal(slugOf({ file: 'progit2.json.gz' }), 'progit2');
   assert.equal(slugOf({ file: 'x.json' }), 'x');
+});
+
+test('build keeps docs/r/<owner>/<repo>/ and only rewrites docs/r/index.html', async () => {
+  const { readFileSync } = await import('node:fs');
+  const build = readFileSync(new URL('../scripts/build.mjs', import.meta.url), 'utf8');
+  assert.doesNotMatch(build, /\[[^\]]*'r'[^\]]*\]\.\.\.|\['s', 'data', 'thumbs', 'assets', 'play', 'r'\]/);
+  assert.match(build, /rmSync\(join\(DIST, 'r', 'index\.html'\)/);
+  assert.doesNotMatch(build, /rmSync\(join\(DIST, 'r'\)/);
 });

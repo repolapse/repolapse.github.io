@@ -1,46 +1,16 @@
-// Home page: the command Copy button, the local generator (only when served by server.mjs),
-// and the gallery filter and sort.
+// Home page: the "Replay a repo" form, the recent strip, and the gallery filter and sort.
+// The form talks to the cloud API on the published site and to the local generator under
+// "npm start" (see replay-client.js).
 
 import { parseRepo } from './validate.mjs';
-import { bindStatus } from './replay-client.js';
+import { apiBaseOf, bindStatus, isLocal, repoPath } from './replay-client.js';
 
-// ---- Run it locally: copy the command (works on static hosting too)
-const copyButton = document.getElementById('cli-copy');
-if (copyButton) {
-  const cmd = document.getElementById('cli-cmd');
-  const status = document.getElementById('cli-status');
-  copyButton.addEventListener('click', async () => {
-    const text = cmd.textContent.trim();
-    let ok = false;
-    try {
-      await navigator.clipboard.writeText(text);
-      ok = true;
-    } catch {
-      const area = document.createElement('textarea');
-      area.value = text;
-      area.setAttribute('readonly', '');
-      area.style.position = 'fixed';
-      area.style.opacity = '0';
-      document.body.append(area);
-      area.select();
-      try { ok = document.execCommand('copy'); } catch { /* no clipboard */ }
-      area.remove();
-    }
-    copyButton.textContent = ok ? 'Copied ✓' : 'Press Ctrl+C';
-    status.textContent = ok ? 'Command copied' : '';
-    setTimeout(() => { copyButton.textContent = 'Copy'; }, 2000);
-  });
-}
-
-// ---- The local generator (only when server.mjs serves the page: <body data-live="true">)
-if (document.body.dataset.live === 'true') await initLive();
-
-async function initLive() {
-  const { parseRepo } = await import('./validate.mjs');
-  const { bindStatus } = await import('./replay-client.js');
+function initReplay() {
   const form = document.getElementById('replay-form');
   const input = document.getElementById('repo-input');
   const root = document.getElementById('replay');
+  if (!form || !input || !root) return;
+  const showRecent = document.getElementById('show-recent');
   const run = bindStatus(root, { button: document.getElementById('replay-go') });
   const errorLine = document.getElementById('replay-error');
 
@@ -55,7 +25,7 @@ async function initLive() {
     }
     input.removeAttribute('aria-invalid');
     input.value = parsed.fullName;
-    run(parsed.fullName);
+    run(parsed.fullName, { showInRecent: !!(showRecent && showRecent.checked) });
   }
 
   form.addEventListener('submit', (e) => {
@@ -72,32 +42,46 @@ async function initLive() {
       start(chip.dataset.repo);
     });
   }
+  loadRecent();
+}
 
-  // Recently replayed
+// Recent creations: hidden when empty or when the service cannot be reached.
+async function loadRecent() {
   try {
-    const res = await fetch('/api/recent', { headers: { accept: 'application/json' } });
+    const res = await fetch(`${apiBaseOf()}/api/recent`, { headers: { accept: 'application/json' } });
     if (!res.ok) return;
     const data = await res.json();
     const items = Array.isArray(data.recent) ? data.recent : [];
     if (!items.length) return;
     const list = document.getElementById('recent-list');
-    for (const m of items) {
+    for (const m of items.slice(0, 20)) {
+      const full = m.fullName || `${m.owner}/${m.repo}`;
+      const commits = m.commits ?? (m.meta && m.meta.commits);
+      let href = m.url;
+      if (!isLocal() || !href) {
+        const parsed = parseRepo(full);
+        if (parsed.error) continue;
+        // The share page appears on GitHub Pages a little after the replay itself.
+        href = m.shareReady === false ? `/r/?repo=${parsed.key}` : repoPath(parsed.owner, parsed.repo);
+      }
       const li = document.createElement('li');
       const a = document.createElement('a');
-      a.href = m.url;
+      a.href = href;
       const name = document.createElement('strong');
-      name.textContent = m.fullName;
+      name.textContent = full;
       const meta = document.createElement('span');
-      meta.textContent = `${Number(m.commits).toLocaleString('en-US')} commits`;
+      meta.textContent = commits == null ? '' : `${Number(commits).toLocaleString('en-US')} commits`;
       a.append(name, meta);
       li.append(a);
       list.append(li);
     }
-    document.getElementById('recent').hidden = false;
+    if (list.children.length) document.getElementById('recent').hidden = false;
   } catch {
     /* no strip */
   }
 }
+
+initReplay();
 
 // ---- Gallery: search and sort over the cards that are already in the page
 const grid = document.getElementById('grid');

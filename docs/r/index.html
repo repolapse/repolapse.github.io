@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0f1a">
+<title>Replay · repolapse</title>
+<meta name="description" content="Replay the history of a GitHub repository as a pixel-art mine or a city.">
+<link rel="canonical" href="https://repolapse.github.io/r/">
+<meta property="og:site_name" content="repolapse">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Replay · repolapse">
+<meta property="og:description" content="Replay the history of a GitHub repository as a pixel-art mine or a city.">
+<meta property="og:url" content="https://repolapse.github.io/r/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Replay · repolapse">
+<meta name="twitter:description" content="Replay the history of a GitHub repository as a pixel-art mine or a city.">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/assets/site.css">
+
+</head>
+<body class="story-page" data-api-base="https://d3fvrhzepx09lq.cloudfront.net">
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+<nav class="nav" aria-label="Main">
+<a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>repolapse</a>
+<ul class="nav-links">
+<li><a href="/#gallery">Gallery</a></li>
+<li><a href="/#replay">Replay a repo</a></li>
+<li><a href="https://ctaverna.github.io/projects/repolapse/" rel="noopener">Docs<span class="ext" aria-hidden="true"> ↗</span></a></li>
+<li><a href="https://github.com/ctaverna/repolapse" rel="noopener">GitHub<span class="ext" aria-hidden="true"> ↗</span></a></li>
+</ul>
+</nav>
+</header>
+<main id="main">
+<div class="wrap story" id="shell">
+<p class="crumbs"><a href="/">← Home</a> · <a href="/#replay">Replay another repo</a></p>
+<h1 class="story-title" id="shell-title">Loading replay…</h1>
+<div id="shell-loading" class="status" role="status" aria-live="polite">
+<div class="bar" aria-hidden="true"><span></span></div>
+<p class="status-text">Loading the replay…</p>
+</div>
+<p id="shell-error" class="error" role="alert" hidden></p>
+<section id="shell-missing" class="replay" hidden>
+<p class="lead" id="shell-missing-text"></p>
+<div id="replay-status" class="status" role="status" aria-live="polite" hidden>
+<div class="bar" aria-hidden="true"><span></span></div>
+<p class="status-text"></p>
+</div>
+<p id="replay-error" class="error" role="alert" hidden></p>
+<p><button type="button" class="btn btn-primary" id="shell-generate">Replay this repository</button></p>
+<p class="fineprint">Public GitHub repositories only. The replay is made in the cloud and usually takes under a minute.</p>
+</section>
+<div id="shell-live" hidden>
+<section class="stage-section" aria-label="Replay">
+<div class="stage-bar">
+<div class="seg" role="group" aria-label="Mode">
+<button type="button" class="seg-btn" data-mode="arcade" aria-pressed="true">Arcade</button>
+<button type="button" class="seg-btn" data-mode="terminal" aria-pressed="false">Terminal</button>
+</div>
+<div class="seg" id="view-group" role="group" aria-label="View"></div>
+<div class="stage-actions">
+<a class="btn btn-small" id="standalone" href="" target="_blank" rel="noopener">Open standalone ↗</a>
+</div>
+</div>
+<div class="stage" id="stage">
+<iframe id="frame" title="" allow="fullscreen" allowfullscreen referrerpolicy="same-origin" src="about:blank"></iframe>
+<div class="upnext" id="upnext" role="dialog" aria-label="Replay finished" hidden>
+<button type="button" class="upnext-close" id="upnext-close" aria-label="Close">×</button>
+<p class="upnext-eyebrow">REPLAY FINISHED</p>
+<div class="upnext-actions">
+<button type="button" class="btn btn-primary" id="upnext-replay">Replay</button>
+<a class="btn btn-small" id="upnext-another" href="/#replay">Replay another repo →</a>
+</div>
+</div>
+<noscript><p class="noscript">Turn on JavaScript to watch the replay, or <a href="">open the arcade page</a>.</p></noscript>
+</div>
+</section>
+<script type="application/json" id="stage-config">{"kind":"repo","shell":true,"apiBase":"https://d3fvrhzepx09lq.cloudfront.net","title":"","arcade":"","src":"","terminalStyle":"skyline","scenery":"","duration":0,"shareBase":"https://repolapse.github.io","sharePath":"/r/"}</script>
+<div class="story-details">
+<ul class="pills" id="shell-pills" aria-label="Numbers"></ul>
+<p class="summary" id="shell-summary"></p>
+<p class="repo-link">Repository: <a id="shell-repo" href="https://github.com/" rel="noopener"></a></p>
+<div class="share" role="group" aria-label="Share">
+<span class="share-label">Share</span>
+<button type="button" class="btn btn-small" id="copy-link">Copy link</button>
+<a class="btn btn-small" data-share="linkedin" href="https://www.linkedin.com/feed/?shareActive=true&amp;text=repolapse%0Ahttps%3A%2F%2Frepolapse.github.io%2Fr%2F" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+<a class="btn btn-small" data-share="bluesky" href="https://bsky.app/intent/compose?text=repolapse%20https%3A%2F%2Frepolapse.github.io%2Fr%2F" target="_blank" rel="noopener noreferrer">Bluesky</a>
+<a class="btn btn-small" data-share="x" href="https://twitter.com/intent/tweet?text=repolapse&amp;url=https%3A%2F%2Frepolapse.github.io%2Fr%2F" target="_blank" rel="noopener noreferrer">X</a>
+<a class="btn btn-small" data-share="hn" href="https://news.ycombinator.com/submitlink?u=https%3A%2F%2Frepolapse.github.io%2Fr%2F&amp;t=repolapse" target="_blank" rel="noopener noreferrer">Hacker News</a>
+<a class="btn btn-small" data-share="reddit" href="https://www.reddit.com/submit?url=https%3A%2F%2Frepolapse.github.io%2Fr%2F&amp;title=repolapse" target="_blank" rel="noopener noreferrer">Reddit</a>
+<span id="copy-status" class="sr-only" role="status" aria-live="polite"></span>
+</div>
+<p class="fineprint share-status" id="share-status" role="status" aria-live="polite"></p>
+</div>
+</div>
+<aside class="try-another" aria-label="Replay another repository">
+<div><strong>Try another repository</strong><span> Replay any public GitHub repo as a mine or a city.</span></div>
+<a class="btn btn-primary" href="/#replay">Replay a repo</a>
+</aside>
+</div>
+</main>
+<footer class="footer">
+<p>repolapse replays the history of a git repository as a pixel-art mine or a city. Open source, MIT licensed.</p>
+<p><a href="https://github.com/ctaverna/repolapse" rel="noopener">GitHub</a> · <a href="https://ctaverna.github.io/projects/repolapse/" rel="noopener">Docs</a> · <a href="/#gallery">Gallery</a> · <a href="/#replay">Replay a repo</a></p>
+</footer>
+<script type="module" src="/assets/instant-repo.js"></script>
+</body>
+</html>

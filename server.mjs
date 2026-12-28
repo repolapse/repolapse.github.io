@@ -441,7 +441,7 @@ export function createApp(port) {
       const url = new URL(req.url, 'http://localhost');
       if (url.pathname.startsWith('/api/')) return await handleApi(req, res, url, port);
       if (req.method === 'POST') return send(res, 405, 'Method not allowed', { allow: 'GET, HEAD' });
-      if (url.pathname.startsWith('/r/')) return handleRepoPage(req, res, url, port);
+      if (url.pathname.startsWith('/r/') && url.pathname !== '/r/') return handleRepoPage(req, res, url, port);
       if (url.pathname.startsWith('/cache/')) return handleCacheFile(req, res, url);
       if (!existsSync(DIST)) {
         return send(res, 503, 'docs/ does not exist yet. Run "npm run build" first.\n', { 'content-type': 'text/plain; charset=utf-8' });

@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const source = fs.readFileSync(new URL('../src/assets/story.js', import.meta.url), 'utf8');
 
 // Runs story.js against a minimal DOM and returns what the page would show.
-function boot(search = '') {
+function boot(search = '', overrides = {}) {
   const listeners = {};
   const el = () => ({
     href: '', hidden: false, checked: false, textContent: '', dataset: {},
@@ -23,6 +23,7 @@ function boot(search = '') {
   const config = {
     arcade: '/arcade/x.html', src: '/data/x.json.gz', terminalStyle: 'skyline', duration: 30,
     title: 'X story', shareBase: 'https://example.org', sharePath: '/s/x/', nextStory: { url: '/s/y/', title: 'Y', thumb: '/thumbs/y.jpg', meta: '' },
+    ...overrides,
   };
   const ids = {
     'stage-config': { textContent: JSON.stringify(config) }, stage: el(), frame, 'view-group': el(),
@@ -30,7 +31,7 @@ function boot(search = '') {
   };
   const share = ['linkedin', 'x'].map((kind) => Object.assign(el(), { dataset: { share: kind } }));
   frame.contentWindow = win;
-  const location = { search, hash: '', pathname: '/s/x/', origin: 'http://h', href: '' };
+  const location = { search, hash: '', pathname: '/s/x/', origin: 'http://h', href: 'http://h/s/x/' };
   const context = {
     document: {
       getElementById: (id) => ids[id], createElement: el,
@@ -40,11 +41,11 @@ function boot(search = '') {
     window: { addEventListener: (t, f) => { listeners[t] = f; } },
     location, history: { replaceState: (a, b, url) => { location.replaced = url; } },
     localStorage: { getItem: () => null, setItem() {} },
-    URLSearchParams, encodeURIComponent, JSON, Object, String, Number, Math,
+    URLSearchParams, URL, encodeURIComponent, JSON, Object, String, Number, Math,
   };
   context.window.frame = frame;
   vm.runInNewContext(source, context);
-  const send = (data) => listeners.message({ origin: 'http://h', source: frame.contentWindow, data });
+  const send = (data, origin = 'http://h', source = frame.contentWindow) => listeners.message({ origin, source, data });
   return { location, frame, standalone, share, send, upnext, upnextGo, handlers };
 }
 
@@ -103,7 +104,7 @@ test('end of replay shows the overlay, never navigates', () => {
   const page = boot();
   page.send({ type: 'repolapse-ended' });
   assert.equal(page.upnext.hidden, false);
-  assert.equal(page.location.href, '');
+  assert.equal(page.location.href, 'http://h/s/x/');
   assert.equal(page.upnextGo.href, '/s/y/');
 });
 
@@ -123,4 +124,45 @@ test('dismiss, Escape and Replay hide the overlay', () => {
   page.send({ type: 'repolapse-ended' });
   page.handlers['replay:click']();
   assert.equal(page.upnext.hidden, true);
+});
+
+const CDN = 'https://d3fvrhzepx09lq.cloudfront.net';
+const cdnConfig = { arcade: `${CDN}/r/o/r/arcade.html`, src: `${CDN}/r/o/r/history.json.gz`, sharePath: '/r/o/r/' };
+
+test('options from the Arcade on the replay CDN are accepted', () => {
+  const page = boot('', cdnConfig);
+  assert.equal(page.frame.src, `${CDN}/r/o/r/arcade.html?embed=1`);
+  page.send({ type: 'repolapse-options', style: 'sediments', hash: 'style=sediments&speed=2' }, CDN);
+  assert.equal(page.location.replaced, '/s/x/?style=sediments&speed=2');
+  assert.equal(page.standalone.href, `${CDN}/r/o/r/arcade.html#style=sediments&speed=2`);
+  assert.match(decodeURIComponent(page.share[0].href), /\/r\/o\/r\/\?style=sediments&speed=2$/);
+});
+
+test('messages from any other origin are rejected', () => {
+  const page = boot('', cdnConfig);
+  page.send({ type: 'repolapse-options', hash: 'speed=2' }, 'https://evil.example');
+  assert.doesNotMatch(String(page.location.replaced), /speed=2/);
+  assert.doesNotMatch(page.standalone.href, /speed=2/);
+  page.send({ type: 'repolapse-ended' }, 'https://evil.example');
+  assert.equal(page.upnext.hidden, true);
+});
+
+test('a same-site page does not trust a CDN origin it does not embed', () => {
+  const page = boot('');
+  page.send({ type: 'repolapse-options', hash: 'speed=2' }, CDN);
+  assert.doesNotMatch(String(page.location.replaced), /speed=2/);
+});
+
+test('messages from another window are rejected even from the CDN origin', () => {
+  const page = boot('', cdnConfig);
+  page.send({ type: 'repolapse-options', hash: 'speed=2' }, CDN, {});
+  assert.doesNotMatch(String(page.location.replaced), /speed=2/);
+});
+
+test('instant-play page keeps ?repo= in the address and out of the options', () => {
+  const page = boot('?repo=o/r&style=sediments', { ...cdnConfig, shell: true });
+  assert.equal(page.frame.src, `${CDN}/r/o/r/arcade.html?embed=1#style=sediments`);
+  page.send({ type: 'repolapse-options', style: 'sediments', hash: 'style=sediments&speed=2' }, CDN);
+  assert.equal(page.location.replaced, '/s/x/?repo=o/r&style=sediments&speed=2');
+  assert.doesNotMatch(decodeURIComponent(page.share[0].href), /repo=/);
 });
